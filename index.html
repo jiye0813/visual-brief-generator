@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visual Brief Generator — Game Community Content Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0b0b0f;
+      --surface: #131318;
+      --surface2: #1c1c24;
+      --border: rgba(255,255,255,0.07);
+      --border-hover: rgba(255,255,255,0.15);
+      --accent: #7DF5C0;
+      --accent2: #5BC4FF;
+      --accent3: #FF8A65;
+      --text: #f0f0f0;
+      --muted: rgba(240,240,240,0.45);
+      --muted2: rgba(240,240,240,0.25);
+      --font-display: 'Syne', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+      --radius: 10px;
+      --radius-lg: 16px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* header */
+    header {
+      padding: 60px 0 48px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 48px;
+    }
+
+    .tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      border: 1px solid rgba(125,245,192,0.3);
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin-bottom: 20px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+
+    h1 span { color: var(--accent); }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 480px;
+      line-height: 1.7;
+    }
+
+    /* form section */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 8px; }
+
+    label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    select, textarea, input[type="text"] {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 14px;
+      padding: 10px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+    }
+
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 32px;
+      cursor: pointer;
+    }
+
+    select:focus, textarea:focus, input[type="text"]:focus {
+      border-color: rgba(125,245,192,0.4);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 100px;
+      line-height: 1.6;
+    }
+
+    .full { grid-column: 1 / -1; }
+
+    .btn-generate {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 14px 24px;
+      background: var(--accent);
+      color: #0b0b0f;
+      border: none;
+      border-radius: var(--radius);
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s;
+      margin-top: 4px;
+    }
+
+    .btn-generate:hover { opacity: 0.88; }
+    .btn-generate:active { transform: scale(0.985); }
+    .btn-generate:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .btn-generate .arrow { font-size: 18px; transition: transform 0.2s; }
+    .btn-generate:hover .arrow { transform: translateX(3px); }
+
+    /* output */
+    #output { display: none; margin-top: 48px; }
+
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    /* MJ Prompt box */
+    .prompt-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 32px;
+      position: relative;
+    }
+
+    .prompt-box .prompt-text {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--accent2);
+      word-break: break-word;
+    }
+
+    .prompt-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .btn-small {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hover);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-small:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* 3-col grid */
+    .three-col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    @media (max-width: 600px) { .three-col { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+
+    /* mood tags */
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .tag-pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    /* color chips */
+    .chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .chip-swatch {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+    }
+
+    .chip-name { font-size: 10px; color: var(--muted2); text-align: center; }
+
+    /* moodboard */
+    .moodboard-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+
+    @media (max-width: 600px) { .moodboard-grid { grid-template-columns: 1fr; } }
+
+    .moodboard-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+
+    .moodboard-card .ref-num {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .moodboard-card .ref-title {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .moodboard-card .ref-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* copy + note */
+    .copy-box, .note-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .copy-box p, .note-box p {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    /* loading */
+    #loading {
+      display: none;
+      padding: 40px 0;
+      text-align: center;
+    }
+
+    .loader {
+      display: inline-flex;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .loader span {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: bounce 1s ease-in-out infinite;
+    }
+
+    .loader span:nth-child(2) { animation-delay: 0.15s; }
+    .loader span:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.7); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    .loading-text {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* divider */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 40px 0;
+    }
+
+    /* fade-in animation */
+    .fade-in {
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* API key notice */
+    .api-notice {
+      background: rgba(125,245,192,0.06);
+      border: 1px solid rgba(125,245,192,0.2);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 24px;
+      font-size: 13px;
+      color: rgba(125,245,192,0.7);
+      font-family: var(--font-mono);
+    }
+
+    .api-notice input {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid rgba(125,245,192,0.3);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 4px 0;
+      width: 100%;
+      margin-top: 8px;
+      outline: none;
+    }
+
+    footer {
+      text-align: center;
+      padding: 32px 0;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted2);
+      letter-spacing: 0.05em;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="tag">Game Community Tool</div>
+    <h1>Visual Brief<br><span>Generator</span></h1>
+    <p class="subtitle">텍스트 브리프를 입력하면 Midjourney 프롬프트, 무드보드 레퍼런스 방향, 컬러 팔레트를 자동 생성합니다. X, Instagram, Discord, YouTube 등 멀티플랫폼 지원.</p>
+  </header>
+
+  <!-- API Key input -->
+  <div class="api-notice">
+    <div>Anthropic API Key (로컬에서만 사용됩니다. 서버 전송 없음)</div>
+    <input type="password" id="apiKey" placeholder="sk-ant-..." />
+  </div>
+
+  <!-- Form -->
+  <div class="form-grid">
+    <div class="field">
+      <label>플랫폼</label>
+      <select id="platform">
+        <option value="twitter">X (Twitter) — 1200×675</option>
+        <option value="instagram" selected>Instagram — 1080×1080</option>
+        <option value="discord">Discord 배너 — 960×540</option>
+        <option value="youtube">YouTube 썸네일 — 1280×720</option>
+        <option value="linkedin">LinkedIn — 1200×628</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>콘텐츠 유형</label>
+      <select id="contentType">
+        <option value="announcement">공지 / 업데이트</option>
+        <option value="event">이벤트 / 챌린지</option>
+        <option value="fanart">팬아트 / UGC 소개</option>
+        <option value="screenshot">게임 스크린샷 홍보</option>
+        <option value="meme">밈 / 유머 포스트</option>
+        <option value="recruit">채용 / 팀 소개</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>무드</label>
+      <select id="mood">
+        <option value="playful">유머러스 / 플레이풀</option>
+        <option value="epic">웅장 / 서사적</option>
+        <option value="cozy">아늑 / 인디 감성</option>
+        <option value="mysterious">미스터리어스 / 다크</option>
+        <option value="hype">하이프 / 에너제틱</option>
+        <option value="nostalgic">레트로 / 향수</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>컬러 방향</label>
+      <select id="colorDir">
+        <option value="vibrant">비비드 / 채도 높음</option>
+        <option value="pastel">파스텔 / 소프트</option>
+        <option value="dark">다크 / 모노크롬</option>
+        <option value="warm">웜톤 / 골드 계열</option>
+        <option value="cool">쿨톤 / 블루 계열</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label>콘텐츠 브리프</label>
+      <textarea id="brief" placeholder="예: 데이브 더 다이버 여름 업데이트 공지. 해양 탐험 분위기, 밝고 유머러스한 톤. 주인공 다이버 캐릭터 포함. 신규 콘텐츠 하이라이트 필요."></textarea>
+    </div>
+  </div>
+
+  <button class="btn-generate" id="generateBtn" onclick="generateBrief()">
+    비주얼 브리프 생성 <span class="arrow">→</span>
+  </button>
+
+  <!-- Output -->
+  <div id="output">
+    <hr class="divider" />
+
+    <div id="loading">
+      <div class="loader">
+        <span></span><span></span><span></span>
+      </div>
+      <p class="loading-text">AI가 브리프를 분석하는 중...</p>
+    </div>
+
+    <div id="result-content" style="display:none;">
+
+      <div class="section-label">Midjourney 프롬프트</div>
+      <div class="prompt-box fade-in">
+        <div class="prompt-text" id="mj-prompt"></div>
+        <div class="prompt-actions">
+          <button class="btn-small" onclick="copyPrompt()">복사하기</button>
+          <button class="btn-small" onclick="regenerate()">재생성</button>
+        </div>
+      </div>
+
+      <div class="three-col fade-in">
+        <div class="card">
+          <div class="section-label">무드 키워드</div>
+          <div class="tags" id="mood-tags"></div>
+        </div>
+        <div class="card">
+          <div class="section-label">컬러 팔레트</div>
+          <div class="chip-row" id="color-chips"></div>
+        </div>
+        <div class="card">
+          <div class="section-label">레이아웃 제안</div>
+          <p style="font-size:13px; color: var(--muted); line-height:1.6;" id="layout-suggestion"></p>
+        </div>
+      </div>
+
+      <div class="section-label">무드보드 레퍼런스 방향</div>
+      <div class="moodboard-grid fade-in" id="moodboard"></div>
+
+      <div class="section-label">카피라이팅 방향</div>
+      <div class="copy-box fade-in">
+        <p id="copy-direction"></p>
+      </div>
+
+      <div class="section-label">디자이너 전달 노트</div>
+      <div class="note-box fade-in">
+        <p id="design-note"></p>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>Visual Brief Generator — Game Community Content Tool · Built with Anthropic Claude API</footer>
+
+</div>
+
+<script>
+  const platformLabels = {twitter:'X(트위터) 1200×675',youtube:'YouTube 썸네일 1280×720',discord:'Discord 배너 960×540',instagram:'Instagram 1080×1080',linkedin:'LinkedIn 1200×628'};
+  const contentLabels = {announcement:'공지/업데이트',event:'이벤트/챌린지',fanart:'팬아트/UGC',screenshot:'게임 스크린샷',meme:'밈/유머',recruit:'채용/팀소개'};
+  const moodLabels = {playful:'유머러스/플레이풀',epic:'웅장/서사적',cozy:'아늑/인디',mysterious:'미스터리어스',hype:'하이프/에너제틱',nostalgic:'레트로/향수'};
+  const colorLabels = {vibrant:'비비드/채도높음',pastel:'파스텔/소프트',dark:'다크/모노크롬',warm:'웜톤/골드',cool:'쿨톤/블루'};
+
+  let lastParams = null;
+
+  async function generateBrief() {
+    const apiKey = document.getElementById('apiKey').value.trim();
+    const brief = document.getElementById('brief').value.trim();
+
+    if (!apiKey) { alert('Anthropic API Key를 입력해주세요.'); return; }
+    if (!brief) { alert('콘텐츠 브리프를 입력해주세요.'); return; }
+
+    const platform = document.getElementById('platform').value;
+    const contentType = document.getElementById('contentType').value;
+    const mood = document.getElementById('mood').value;
+    const colorDir = document.getElementById('colorDir').value;
+
+    lastParams = { apiKey, brief, platform, contentType, mood, colorDir };
+
+    document.getElementById('output').style.display = 'block';
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('result-content').style.display = 'none';
+    document.getElementById('generateBtn').disabled = true;
+
+    await callAPI(lastParams);
+  }
+
+  async function regenerate() {
+    if (!lastParams) return;
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('result-content').style.display = 'none';
+    await callAPI(lastParams);
+  }
+
+  async function callAPI(params) {
+    const { apiKey, brief, platform, contentType, mood, colorDir } = params;
+
+    const systemPrompt = `You are a visual creative director specializing in game community content for social media. You help create image direction briefs including Midjourney prompts, mood keywords, color palettes, layout suggestions, and design notes.
+
+Always respond in JSON only, no markdown, no explanation, no backticks. Schema:
+{
+  "mjPrompt": "full midjourney prompt string in English with style parameters like --ar --style raw --q 2",
+  "moodKeywords": ["keyword1","keyword2","keyword3","keyword4","keyword5"],
+  "colorPalette": [{"hex":"#HEXCODE","name":"color name in Korean"},{"hex":"#HEXCODE","name":"..."},{"hex":"#HEXCODE","name":"..."},{"hex":"#HEXCODE","name":"..."},{"hex":"#HEXCODE","name":"..."}],
+  "layoutSuggestion": "2-3 sentence layout description in Korean",
+  "moodboardDirections": [
+    {"title":"레퍼런스 방향 1 (short title)","desc":"구체적 시각 레퍼런스 설명 in Korean"},
+    {"title":"레퍼런스 방향 2","desc":"..."},
+    {"title":"레퍼런스 방향 3","desc":"..."}
+  ],
+  "copyDirection": "카피라이팅 방향 2-3문장 in Korean",
+  "designerNote": "디자이너에게 전달할 구체적 기술 노트 in Korean (폰트, 여백, 강조 요소 등)"
+}`;
+
+    const userMsg = `플랫폼: ${platformLabels[platform]}
+콘텐츠 유형: ${contentLabels[contentType]}
+무드: ${moodLabels[mood]}
+컬러 방향: ${colorLabels[colorDir]}
+브리프: ${brief}`;
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: systemPrompt,
+          messages: [{ role: 'user', content: userMsg }]
+        })
+      });
+
+      const data = await res.json();
+
+      if (data.error) throw new Error(data.error.message);
+
+      const raw = data.content.map(b => b.text || '').join('').replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(raw);
+      renderResult(parsed);
+    } catch (e) {
+      document.getElementById('loading').innerHTML = `<p style="color:#FF8A65; font-family: var(--font-mono); font-size:13px;">오류: ${e.message}</p>`;
+    } finally {
+      document.getElementById('generateBtn').disabled = false;
+    }
+  }
+
+  function renderResult(d) {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('result-content').style.display = 'block';
+
+    document.getElementById('mj-prompt').textContent = d.mjPrompt;
+    window._currentPrompt = d.mjPrompt;
+
+    document.getElementById('mood-tags').innerHTML = d.moodKeywords.map(k =>
+      `<span class="tag-pill">${k}</span>`
+    ).join('');
+
+    document.getElementById('color-chips').innerHTML = d.colorPalette.map(c =>
+      `<div class="chip">
+        <div class="chip-swatch" style="background:${c.hex};"></div>
+        <span class="chip-name">${c.name}</span>
+      </div>`
+    ).join('');
+
+    document.getElementById('layout-suggestion').textContent = d.layoutSuggestion;
+
+    document.getElementById('moodboard').innerHTML = d.moodboardDirections.map((m, i) =>
+      `<div class="moodboard-card">
+        <div class="ref-num">REF 0${i+1}</div>
+        <div class="ref-title">${m.title}</div>
+        <div class="ref-desc">${m.desc}</div>
+      </div>`
+    ).join('');
+
+    document.getElementById('copy-direction').textContent = d.copyDirection;
+    document.getElementById('design-note').textContent = d.designerNote;
+  }
+
+  function copyPrompt() {
+    if (window._currentPrompt) {
+      navigator.clipboard.writeText(window._currentPrompt).then(() => {
+        const btn = event.target;
+        btn.textContent = '복사됨 ✓';
+        setTimeout(() => btn.textContent = '복사하기', 1500);
+      });
+    }
+  }
+</script>
+</body>
+</html>
